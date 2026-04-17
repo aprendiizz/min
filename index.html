@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minutos Literários - Conectado</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,700;1,400&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bege: #f5f5dc;
+            --azul-marinho: #002147;
+            --lilás: #9370DB;
+            --branco: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Lora', serif; }
+
+        body { background-color: var(--bege); color: var(--azul-marinho); overflow-x: hidden; }
+
+        /* Estrutura de Páginas */
+        .page { display: none; min-height: 100vh; width: 100%; padding: 20px; animation: fadeIn 0.5s ease; }
+        .active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Página Inicial */
+        #home { background: url('capa.png') no-repeat center center; background-size: cover; padding: 0; }
+        .overlay-home { background: rgba(0, 0, 0, 0.3); width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+
+        /* Botões Estilizados */
+        .btn {
+            background-color: var(--azul-marinho); color: white; padding: 15px 40px; border: none; border-radius: 30px;
+            font-size: 1.1rem; cursor: pointer; transition: all 0.3s ease; text-align: center; min-width: 220px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .btn:hover:not(:disabled) { transform: translateY(-3px); background-color: var(--lilás); }
+        .btn:disabled { background-color: #ccc; cursor: not-allowed; }
+
+        .back-btn { position: absolute; top: 20px; left: 20px; font-size: 2rem; cursor: pointer; color: var(--azul-marinho); background: none; border: none; }
+
+        /* Formulários */
+        .card { background: var(--branco); padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 90%; max-width: 450px; text-align: center; }
+        input { width: 100%; padding: 12px; margin: 15px 0; border: 1px solid #ddd; border-radius: 8px; outline-color: var(--lilás); }
+
+        /* Menu */
+        .menu-grid { display: grid; grid-template-columns: 1fr; gap: 20px; width: 100%; max-width: 500px; }
+        .menu-item { background: white; border-radius: 15px; padding: 15px; text-align: center; cursor: pointer; transition: 0.3s; }
+        .menu-item img { width: 100%; max-width: 120px; margin-bottom: 10px; }
+
+        /* Admin Tabela */
+        table { width: 100%; border-collapse: collapse; background: white; margin-top: 20px; font-size: 0.9rem; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background: var(--azul-marinho); color: white; }
+
+        /* Elementos Específicos */
+        .polaroid { background: white; padding: 10px 10px 30px 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); width: 250px; margin: 10px; }
+        .polaroid img { width: 100%; height: 300px; object-fit: cover; }
+        .curiosidade-item { display: flex; align-items: center; gap: 20px; background: white; margin: 10px; padding: 20px; border-radius: 15px; max-width: 800px; }
+        .curiosidade-item img { width: 60px; }
+
+        @media (min-width: 768px) { .menu-grid { grid-template-columns: repeat(3, 1fr); max-width: 900px; } }
+    </style>
+</head>
+<body>
+
+    <section id="home" class="page active">
+        <div class="overlay-home">
+            <button class="btn" onclick="showPage('aluno-login')">Aluno</button>
+            <button class="btn" onclick="showPage('admin-login')">Adm. UNEMAT</button>
+        </div>
+    </section>
+
+    <section id="aluno-login" class="page">
+        <button class="back-btn" onclick="showPage('home')">←</button>
+        <div class="card">
+            <h2>Bem-vindo</h2>
+            <input type="text" id="aluno-nome" placeholder="Digite seu nome completo" oninput="validarNome()">
+            <button id="btn-avancar" class="btn" disabled onclick="salvarNoFirebase()">Avançar</button>
+        </div>
+    </section>
+
+    <section id="admin-login" class="page">
+        <button class="back-btn" onclick="showPage('home')">←</button>
+        <div class="card">
+            <h2>Acesso Restrito</h2>
+            <input type="email" id="admin-email" placeholder="Email">
+            <input type="password" id="admin-senha" placeholder="Senha">
+            <button class="btn" onclick="loginAdmin()">Entrar</button>
+        </div>
+    </section>
+
+    <section id="admin-dashboard" class="page">
+        <button class="back-btn" onclick="showPage('home')">←</button>
+        <div class="card" style="max-width: 800px; width: 95%;">
+            <h2 style="color: var(--azul-marinho)">Alunos que Acessaram</h2>
+            <p id="loading-msg">Carregando dados da nuvem...</p>
+            <table id="tabela-alunos">
+                <thead><tr><th>Nome do Aluno</th><th>Acessos</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section id="menu" class="page">
+        <button class="back-btn" onclick="showPage('home')">←</button>
+        <div class="menu-grid">
+            <div class="menu-item" onclick="showPage('museu')"><img src="museu.png"><p>Museu Literário</p></div>
+            <div class="menu-item" onclick="showPage('sugestao')"><img src="sugestão.png"><p>Sugestões</p></div>
+            <div class="menu-item" onclick="showPage('curiosidade')"><img src="curiosidade.png"><p>Curiosidades</p></div>
+        </div>
+    </section>
+
+    <section id="museu" class="page"><button class="back-btn" onclick="showPage('menu')">←</button><div class="polaroid"><img src="1.png"><p>Luis Fernando Verissimo</p></div></section>
+    <section id="sugestao" class="page"><button class="back-btn" onclick="showPage('menu')">←</button><h3>O Lixo - Verissimo</h3><img src="lixo.png" style="width:200px"></section>
+    <section id="curiosidade" class="page"><button class="back-btn" onclick="showPage('menu')">←</button><div class="curiosidade-item"><img src="tempo.png"><p>Texto sobre o Tempo Perdido...</p></div></section>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, set, get, update, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        // CONFIGURAÇÃO REAL DO SEU PROJETO FIREBASE
+        const firebaseConfig = {
+            apiKey: "AIzaSyAauqm0ioN7ghO6NZ8b2UV2pOWEYUPOVnA",
+            authDomain: "minutos-literarios.firebaseapp.com",
+            projectId: "minutos-literarios",
+            databaseURL: "https://minutos-literarios-default-rtdb.firebaseio.com",
+            storageBucket: "minutos-literarios.firebasestorage.app",
+            messagingSenderId: "207146024568",
+            appId: "1:207146024568:web:6a34523402167dc71ff78d"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // NAVEGAÇÃO
+        window.showPage = (id) => {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(id === 'admin-dashboard') escutarDadosNuvem();
+        };
+
+        // VALIDAÇÃO
+        window.validarNome = () => {
+            const nome = document.getElementById('aluno-nome').value.trim();
+            document.getElementById('btn-avancar').disabled = (nome.split(' ').length < 2);
+        };
+
+        // SALVAR NA NUVEM
+        window.salvarNoFirebase = async () => {
+            const nomeOriginal = document.getElementById('aluno-nome').value.trim();
+            // Sanitização para o Firebase (impede erros com caracteres especiais)
+            const nomeChave = nomeOriginal.replace(/[.#$[\]]/g, "_"); 
+            const alunoRef = ref(db, 'acessos/' + nomeChave);
+
+            try {
+                const snapshot = await get(alunoRef);
+                if (snapshot.exists()) {
+                    await update(alunoRef, { acessos: snapshot.val().acessos + 1 });
+                } else {
+                    await set(alunoRef, { nome: nomeOriginal, acessos: 1 });
+                }
+                showPage('menu');
+            } catch (e) { 
+                console.error(e);
+                alert("Erro ao conectar com a nuvem. Verifique as 'Regras' do seu Realtime Database."); 
+            }
+        };
+
+        // ESCUTAR DADOS EM TEMPO REAL (Para o ADM)
+        function escutarDadosNuvem() {
+            const acessosRef = ref(db, 'acessos/');
+            onValue(acessosRef, (snapshot) => {
+                const data = snapshot.val();
+                const tbody = document.querySelector('#tabela-alunos tbody');
+                tbody.innerHTML = '';
+                document.getElementById('loading-msg').style.display = 'none';
+                
+                if (data) {
+                    Object.values(data).forEach(aluno => {
+                        tbody.innerHTML += `<tr><td>${aluno.nome}</td><td>${aluno.acessos}</td></tr>`;
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="2">Nenhum aluno registrado ainda.</td></tr>';
+                }
+            });
+        }
+
+        // LOGIN ADM
+        window.loginAdmin = () => {
+            const email = document.getElementById('admin-email').value;
+            const senha = document.getElementById('admin-senha').value;
+            if(email === 'adm.minutos@unemat.br' && senha === 'minutos2026') showPage('admin-dashboard');
+            else alert('Incorreto!');
+        };
+    </script>
+</body>
+</html>
